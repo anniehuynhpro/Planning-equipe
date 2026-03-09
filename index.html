@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Absences Équipe</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #22222d;
+    --border: #2e2e3d;
+    --text: #e8e8f0;
+    --text-muted: #6b6b80;
+    --accent: #7c6df5;
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .app-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .app-title span {
+    color: var(--accent);
+  }
+
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .week-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    min-width: 180px;
+    text-align: center;
+  }
+
+  .nav-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: var(--border); }
+
+  .today-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .today-btn:hover { background: var(--border); color: var(--text); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .legend-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text);
+    transition: border-color 0.15s;
+    user-select: none;
+  }
+  .legend-item:hover { border-color: var(--accent); }
+  .legend-item.active { border-color: var(--accent); background: rgba(124,109,245,0.1); }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Grid */
+  .grid-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .grid {
+    display: grid;
+    /* col 1: names, then 5 days × 2 half-days = 10 cols */
+    grid-template-columns: 140px repeat(10, 1fr);
+    min-width: 700px;
+  }
+
+  /* Header row */
+  .grid-head-corner {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 12px;
+    display: flex;
+    align-items: flex-end;
+  }
+  .grid-head-day {
+    grid-column: span 2;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .grid-head-day:last-of-type { border-right: none; }
+  .day-name {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .day-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .day-date.today-date { color: var(--accent); }
+
+  /* Sub-header: Matin / Après-midi */
+  .grid-sub-corner {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 6px 12px;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .grid-sub-half {
+    background: var(--surface2);
+    border-bottom: 2px solid var(--border);
+    padding: 5px 4px;
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+    border-right: 1px solid var(--border);
+  }
+  .grid-sub-half.pm { border-right: 1px solid var(--border); }
+  .grid-sub-half.day-end { border-right: 1px solid var(--border); }
+
+  /* Person row */
+  .grid-name {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .grid-name:last-of-type { border-bottom: none; }
+
+  .person-color {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .person-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Cells */
+  .grid-cell {
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.1s;
+    min-height: 36px;
+    position: relative;
+  }
+  .grid-cell:last-child { border-right: none; }
+  .grid-cell:hover { opacity: 0.75; }
+  .grid-cell.filled {
+    /* color set via inline style */
+  }
+  .grid-cell.weekend-col {
+    background: rgba(255,255,255,0.02);
+    cursor: default;
+  }
+  .grid-cell.today-col {
+    background: rgba(124,109,245,0.05);
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text);
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    display: none;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 20px;
+    margin-top: 16px;
+    padding: 0 2px;
+  }
+  .stat-item {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .stat-item strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 340px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .modal h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .modal input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: #e05252; color: #fff; }
+
+  .person-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+  }
+  .person-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+  .person-row input[type=text] {
+    flex: 1;
+    margin-bottom: 0;
+    padding: 4px 8px;
+  }
+  .color-pick {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    padding: 0;
+    cursor: pointer;
+    background: none;
+  }
+  .remove-btn {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .remove-btn:hover { background: rgba(224,82,82,0.2); color: #e05252; border-color: #e05252; }
+
+  .add-person-btn {
+    width: 100%;
+    padding: 8px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .add-person-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .app-title { font-size: 15px; }
+    .grid-wrapper { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="app-title">Planning <span>Absences</span></div>
+  <div class="week-nav">
+    <button class="nav-btn" id="prevWeek">‹</button>
+    <span class="week-label" id="weekLabel"></span>
+    <button class="nav-btn" id="nextWeek">›</button>
+    <button class="today-btn" id="todayBtn">Aujourd'hui</button>
+    <button class="today-btn" id="settingsBtn" style="margin-left:8px;">⚙ Équipe</button>
+  </div>
+</header>
+
+<div class="legend" id="legend"></div>
+
+<div class="grid-wrapper">
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>⚙ Gérer l'équipe</h3>
+    <div class="person-list" id="personList"></div>
+    <button class="add-person-btn" id="addPersonBtn">+ Ajouter un membre</button>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="cancelSettings">Annuler</button>
+      <button class="btn btn-primary" id="saveSettings">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = ['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI'];
+const HALF = ['Matin','A-M'];
+
+const DEFAULT_MEMBERS = [
+  { name: 'Daniel',  color: '#c9a84c' },
+  { name: 'Jérémy',  color: '#5db8f5' },
+  { name: 'Michael', color: '#4477ee' },
+  { name: 'Claire',  color: '#f5c842' },
+  { name: 'Gaspard', color: '#a78bfa' },
+  { name: 'Loïc',    color: '#818cf8' },
+  { name: 'Lisa',    color: '#f97316' },
+  { name: 'Nicolas', color: '#22c55e' },
+  { name: 'Mattéo',  color: '#14b8a6' },
+  { name: 'William', color: '#ec4899' },
+  { name: 'Vincent', color: '#84cc16' },
+  { name: 'Cédric',  color: '#ef4444' },
+  { name: 'Anaïs',   color: '#06b6d4' },
+  { name: 'Antoine', color: '#f472b6' },
+];
+
+// State
+let members = JSON.parse(localStorage.getItem('pm_members') || 'null') || DEFAULT_MEMBERS;
+let absences = JSON.parse(localStorage.getItem('pm_absences') || '{}');
+let currentMonday = getMonday(new Date());
+
+function saveData() {
+  localStorage.setItem('pm_members', JSON.stringify(members));
+  localStorage.setItem('pm_absences', JSON.stringify(absences));
+}
+
+function getMonday(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+  date.setDate(diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+function fmt(d) {
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+}
+
+function dateKey(d) {
+  return d.toISOString().slice(0,10);
+}
+
+function absenceKey(person, dateStr, half) {
+  return `${person}__${dateStr}__${half}`;
+}
+
+function isToday(d) {
+  const t = new Date();
+  return d.getDate() === t.getDate() && d.getMonth() === t.getMonth() && d.getFullYear() === t.getFullYear();
+}
+
+function render() {
+  renderWeekLabel();
+  renderGrid();
+  renderLegend();
+  renderStats();
+}
+
+function renderWeekLabel() {
+  const fri = addDays(currentMonday, 4);
+  document.getElementById('weekLabel').textContent =
+    `Semaine du ${fmt(currentMonday)} au ${fmt(fri)}`;
+}
+
+function renderLegend() {
+  const el = document.getElementById('legend');
+  el.innerHTML = '<span class="legend-label">Équipe :</span>';
+  members.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="legend-dot" style="background:${m.color}"></span>${m.name}`;
+    el.appendChild(item);
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  // How many cols: 1 name + 10 half-day
+  grid.style.gridTemplateColumns = `140px repeat(10, 1fr)`;
+
+  // Row 1: day headers
+  const corner1 = document.createElement('div');
+  corner1.className = 'grid-head-corner';
+  grid.appendChild(corner1);
+
+  for (let d = 0; d < 5; d++) {
+    const date = addDays(currentMonday, d);
+    const cell = document.createElement('div');
+    cell.className = 'grid-head-day';
+    const todayCls = isToday(date) ? ' today-date' : '';
+    cell.innerHTML = `<div class="day-name">${DAYS[d]}</div><div class="day-date${todayCls}">${fmt(date)}</div>`;
+    grid.appendChild(cell);
+  }
+
+  // Row 2: Matin / A-M sub-headers
+  const corner2 = document.createElement('div');
+  corner2.className = 'grid-sub-corner';
+  corner2.textContent = 'Membre';
+  grid.appendChild(corner2);
+
+  for (let d = 0; d < 5; d++) {
+    ['Matin','A-M'].forEach((h, hi) => {
+      const sub = document.createElement('div');
+      sub.className = 'grid-sub-half' + (hi === 1 ? ' pm day-end' : '');
+      sub.textContent = h;
+      grid.appendChild(sub);
+    });
+  }
+
+  // Person rows
+  members.forEach(member => {
+    const nameCell = document.createElement('div');
+    nameCell.className = 'grid-name';
+    nameCell.innerHTML = `
+      <span class="person-color" style="background:${member.color}"></span>
+      <span class="person-name">${member.name}</span>`;
+    grid.appendChild(nameCell);
+
+    for (let d = 0; d < 5; d++) {
+      const date = addDays(currentMonday, d);
+      const ds = dateKey(date);
+      const todayCls = isToday(date) ? ' today-col' : '';
+
+      ['am','pm'].forEach(half => {
+        const key = absenceKey(member.name, ds, half);
+        const absent = absences[key];
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell' + todayCls + (absent ? ' filled' : '');
+        if (absent) {
+          cell.style.background = member.color;
+          cell.style.opacity = '0.85';
+        }
+        cell.addEventListener('click', () => toggleAbsence(member, ds, half, cell));
+        cell.addEventListener('mouseenter', (e) => showTooltip(e, member, date, half, absent));
+        cell.addEventListener('mouseleave', hideTooltip);
+        grid.appendChild(cell);
+      });
+    }
+  });
+}
+
+function toggleAbsence(member, ds, half, cell) {
+  const key = absenceKey(member.name, ds, half);
+  if (absences[key]) {
+    delete absences[key];
+    cell.classList.remove('filled');
+    cell.style.background = '';
+    cell.style.opacity = '';
+  } else {
+    absences[key] = true;
+    cell.classList.add('filled');
+    cell.style.background = member.color;
+    cell.style.opacity = '0.85';
+  }
+  saveData();
+  renderStats();
+}
+
+function showTooltip(e, member, date, half, absent) {
+  const tip = document.getElementById('tooltip');
+  const halfLabel = half === 'am' ? 'Matin' : 'Après-midi';
+  const status = absent ? '🔴 Absent(e)' : '🟢 Présent(e)';
+  tip.innerHTML = `<strong>${member.name}</strong> — ${fmt(date)} ${halfLabel}<br><span style="color:var(--text-muted)">${status} · Cliquer pour ${absent ? 'retirer' : 'marquer absent'}</span>`;
+  tip.style.display = 'block';
+  moveTip(e);
+}
+
+function moveTip(e) {
+  const tip = document.getElementById('tooltip');
+  tip.style.left = (e.clientX + 12) + 'px';
+  tip.style.top = (e.clientY - 40) + 'px';
+}
+
+document.addEventListener('mousemove', e => {
+  if (document.getElementById('tooltip').style.display === 'block') moveTip(e);
+});
+
+function hideTooltip() {
+  document.getElementById('tooltip').style.display = 'none';
+}
+
+function renderStats() {
+  const el = document.getElementById('stats');
+  // Count total absences this week
+  let total = 0;
+  const byday = [0,0,0,0,0];
+  for (let d = 0; d < 5; d++) {
+    const ds = dateKey(addDays(currentMonday, d));
+    members.forEach(m => {
+      if (absences[absenceKey(m.name, ds, 'am')]) { total++; byday[d]++; }
+      if (absences[absenceKey(m.name, ds, 'pm')]) { total++; byday[d]++; }
+    });
+  }
+  const maxDay = DAYS[byday.indexOf(Math.max(...byday))];
+  el.innerHTML = `
+    <div class="stat-item">Absences cette semaine : <strong>${total}</strong> demi-journée(s)</div>
+    ${total > 0 ? `<div class="stat-item">Jour le plus chargé : <strong>${maxDay}</strong></div>` : ''}
+    <div class="stat-item">Équipe : <strong>${members.length}</strong> personnes</div>
+  `;
+}
+
+// Navigation
+document.getElementById('prevWeek').addEventListener('click', () => {
+  currentMonday = addDays(currentMonday, -7);
+  render();
+});
+document.getElementById('nextWeek').addEventListener('click', () => {
+  currentMonday = addDays(currentMonday, 7);
+  render();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  currentMonday = getMonday(new Date());
+  render();
+});
+
+// Settings
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('cancelSettings').addEventListener('click', closeSettings);
+document.getElementById('saveSettings').addEventListener('click', saveSettings);
+
+let tempMembers = [];
+
+function openSettings() {
+  tempMembers = members.map(m => ({...m}));
+  renderPersonList();
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function renderPersonList() {
+  const list = document.getElementById('personList');
+  list.innerHTML = '';
+  tempMembers.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = 'person-row';
+    row.innerHTML = `
+      <input type="color" class="color-pick" value="${m.color}" data-i="${i}">
+      <input type="text" value="${m.name}" data-i="${i}" placeholder="Prénom">
+      <button class="remove-btn" data-i="${i}" title="Supprimer">×</button>
+    `;
+    list.appendChild(row);
+  });
+
+  list.querySelectorAll('input[type=color]').forEach(el => {
+    el.addEventListener('input', e => { tempMembers[+e.target.dataset.i].color = e.target.value; });
+  });
+  list.querySelectorAll('input[type=text]').forEach(el => {
+    el.addEventListener('input', e => { tempMembers[+e.target.dataset.i].name = e.target.value; });
+  });
+  list.querySelectorAll('.remove-btn').forEach(el => {
+    el.addEventListener('click', e => {
+      tempMembers.splice(+e.target.dataset.i, 1);
+      renderPersonList();
+    });
+  });
+}
+
+document.getElementById('addPersonBtn').addEventListener('click', () => {
+  const colors = ['#60a5fa','#34d399','#f472b6','#fb923c','#a78bfa','#facc15'];
+  tempMembers.push({ name: '', color: colors[tempMembers.length % colors.length] });
+  renderPersonList();
+  document.getElementById('personList').scrollTop = 9999;
+});
+
+function saveSettings() {
+  members = tempMembers.filter(m => m.name.trim() !== '');
+  saveData();
+  closeSettings();
+  render();
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
